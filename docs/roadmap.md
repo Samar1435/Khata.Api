@@ -1,15 +1,22 @@
 # Roadmap
 
-## MVP (in progress)
+## Done (MVP foundation)
 
-- [x] Solution scaffold + CQRS auth/entities/parties/entries/products/sync/pdf
-- [x] Mobile shell with multi-account switcher
-- [ ] Postgres Dapper repositories replacing in-memory
-- [ ] expo-sqlite local store
-- [ ] NativeWind + react-native-reusables (shadcn-style)
-- [ ] Sellers CRUD + stock movements
-- [ ] Full repository + integration test coverage (>90%)
+- OTP auth + JWT refresh (token rotation)
+- Multi-entity create/list
+- Parties, ledger entries, products
+- Sellers CRUD
+- Stock movements (in/out/adjust) with product qty update
+- Offline sync push/pull (LWW)
+- Party statement PDF
+- Unit / repository / integration tests + GitHub Actions CI
+- Expo mobile offline-first shell with core screens
 
-## Later
+## Next
 
-- GST invoices, payment reminders, WhatsApp share, barcode, team roles, analytics
+- Soft-delete / update endpoints for parties & products
+- GST invoices & payment reminders
+- Team permissions / roles beyond seller stub
+- Barcode scanning
+- WhatsApp share templates
+- Expo Router file-based navigation migration

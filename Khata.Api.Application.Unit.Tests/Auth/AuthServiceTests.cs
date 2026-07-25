@@ -52,6 +52,7 @@ public class AuthServiceTests
         var user = new User { Id = Guid.NewGuid(), PhoneNumber = "9876543210", DisplayName = "Test" };
 
         authRepo.Setup(x => x.VerifyOtpAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        authRepo.Setup(x => x.ConsumeOtpAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         authRepo.Setup(x => x.GetUserByPhoneAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
         authRepo.Setup(x => x.SaveRefreshTokenAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         entityRepo.Setup(x => x.ListByUserAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<EntityDto>());

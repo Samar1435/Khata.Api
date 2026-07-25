@@ -45,6 +45,8 @@ public class AuthService : IAuthService
             return ResponseResult<AuthTokenResponse>.Fail("Invalid or expired OTP.");
         }
 
+        await _authRepository.ConsumeOtpAsync(request.PhoneNumber, cancellationToken).ConfigureAwait(false);
+
         var user = await _authRepository.GetUserByPhoneAsync(request.PhoneNumber, cancellationToken).ConfigureAwait(false);
         if (user is null)
         {
@@ -72,27 +74,37 @@ public class AuthService : IAuthService
 
     public async Task<ResponseResult<AuthTokenResponse>> RefreshTokenAsync(RefreshTokenRequest request, CancellationToken cancellationToken)
     {
-        var userId = await _authRepository.ValidateRefreshTokenAsync(Hash(request.RefreshToken), cancellationToken).ConfigureAwait(false);
+        var refreshHash = Hash(request.RefreshToken);
+        var userId = await _authRepository.ValidateRefreshTokenAsync(refreshHash, cancellationToken).ConfigureAwait(false);
         if (userId is null)
         {
             return ResponseResult<AuthTokenResponse>.Fail("Invalid refresh token.");
         }
 
-        // Reload via phone is not available here; create minimal user for token
-        var entities = await _entityRepository.ListByUserAsync(userId.Value, cancellationToken).ConfigureAwait(false);
-        var user = new Domain.Entities.User
+        var user = await _authRepository.GetUserByIdAsync(userId.Value, cancellationToken).ConfigureAwait(false);
+        if (user is null)
         {
-            Id = userId.Value,
-            PhoneNumber = string.Empty
-        };
+            return ResponseResult<AuthTokenResponse>.Fail("User not found.");
+        }
 
+        await _authRepository.RevokeRefreshTokenAsync(refreshHash, cancellationToken).ConfigureAwait(false);
+
+        var entities = await _entityRepository.ListByUserAsync(user.Id, cancellationToken).ConfigureAwait(false);
         var accessToken = _jwtTokenService.CreateAccessToken(user);
         var refreshToken = _jwtTokenService.CreateRefreshToken();
-        await _authRepository.SaveRefreshTokenAsync(user.Id, Hash(refreshToken), DateTime.UtcNow.AddDays(AuthConstants.RefreshTokenExpiryDays), cancellationToken).ConfigureAwait(false);
+        await _authRepository
+            .SaveRefreshTokenAsync(
+                user.Id,
+                Hash(refreshToken),
+                DateTime.UtcNow.AddDays(AuthConstants.RefreshTokenExpiryDays),
+                cancellationToken)
+            .ConfigureAwait(false);
 
         return ResponseResult<AuthTokenResponse>.Ok(new AuthTokenResponse
         {
             UserId = user.Id,
+            PhoneNumber = user.PhoneNumber,
+            DisplayName = user.DisplayName,
             AccessToken = accessToken,
             RefreshToken = refreshToken,
             AccessTokenExpiresAtUtc = _jwtTokenService.GetAccessTokenExpiryUtc(),

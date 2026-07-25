@@ -28,3 +28,6 @@ jobs:
 
       - name: Repository tests
         run: dotnet test Khata.Api.Infrastructure.Repository.Tests/Khata.Api.Infrastructure.Repository.Tests.csproj --configuration Release --no-build --verbosity normal
+
+      - name: Integration tests
+        run: dotnet test Khata.Api.WebApi.Integration.Tests/Khata.Api.WebApi.Integration.Tests.csproj --configuration Release --no-build --verbosity normal

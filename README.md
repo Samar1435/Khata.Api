@@ -5,39 +5,11 @@
 ## Stack
 
 - ASP.NET Core Web API
-- CQRS + MediatR
+- CQRS + MediatR + FluentValidation pipeline
 - **EF Core** code-first + PostgreSQL migrations
 - JWT OTP auth
 - Offline sync push/pull
 - QuestPDF statements
-
-## Projects
-
-| Project | Role |
-|---|---|
-| `Khata.Api.WebApi` | HTTP endpoints |
-| `Khata.Api.Application` | Commands, queries, services |
-| `Khata.Api.Domain` | Entities, enums, rules |
-| `Khata.Api.Infrastructure` | EF Core, JWT, PDF |
-| `*.Unit.Tests` / `*.Repository.Tests` / `*.Integration.Tests` | Tests |
-
-## Prerequisites
-
-- .NET 9 SDK
-- PostgreSQL 15+
-- `dotnet tool install --global dotnet-ef --version 9.0.10`
-
-## Configuration
-
-`Khata.Api.WebApi/appsettings.json`:
-
-```json
-{
-  "ConnectionStrings": {
-    "Postgres": "Host=localhost;Port=5432;Database=khata;Username=khata;Password=khata"
-  }
-}
-```
 
 ## Run
 
@@ -46,17 +18,9 @@ dotnet restore Khata.Api.sln
 dotnet run --project Khata.Api.WebApi
 ```
 
-Migrations apply automatically on startup (`Database.Migrate()`).
+Connection string: `ConnectionStrings:Postgres` in `appsettings.json`.
 
-Manual migrate:
-
-```bash
-dotnet ef database update \
-  --project Khata.Api.Infrastructure \
-  --startup-project Khata.Api.WebApi
-```
-
-## Build / test commands
+## Build / test
 
 ```bash
 dotnet build Khata.Api.sln
@@ -65,10 +29,16 @@ dotnet test Khata.Api.Infrastructure.Repository.Tests/Khata.Api.Infrastructure.R
 dotnet test Khata.Api.WebApi.Integration.Tests/Khata.Api.WebApi.Integration.Tests.csproj
 ```
 
-## Companion app
+## Key endpoints
 
-Mobile: https://github.com/Samar1435/Khata.Mobile
+- `POST /api/v1/auth/send-otp|verify-otp|refresh`
+- `GET|POST /api/v1/entities`
+- `GET|POST /api/v1/entities/{id}/parties`
+- `GET|POST /api/v1/entities/{id}/parties/{partyId}/entries`
+- `GET|POST /api/v1/entities/{id}/products`
+- `GET|POST /api/v1/entities/{id}/products/{productId}/stock-movements`
+- `GET|POST /api/v1/entities/{id}/sellers`
+- `POST /api/v1/sync/push` · `GET /api/v1/sync/pull`
+- `POST /api/v1/pdf/party-statement`
 
-## Docs
-
-See `docs/` for architecture, multi-entity model, sync contract, and roadmap.
+Companion app: https://github.com/Samar1435/Khata.Mobile

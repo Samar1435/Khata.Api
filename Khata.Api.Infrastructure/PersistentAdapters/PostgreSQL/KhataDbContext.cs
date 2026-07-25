@@ -19,6 +19,7 @@ public class KhataDbContext : DbContext
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Seller> Sellers => Set<Seller>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<SyncCounter> SyncCounters => Set<SyncCounter>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -117,6 +118,18 @@ public class KhataDbContext : DbContext
             entity.Property(x => x.Role).HasMaxLength(64).IsRequired();
             entity.HasIndex(x => x.ClientId);
             entity.HasIndex(x => x.EntityId);
+            entity.HasIndex(x => x.SyncVersion);
+        });
+
+        modelBuilder.Entity<StockMovement>(entity =>
+        {
+            entity.ToTable("stock_movements");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Quantity).HasPrecision(18, 3);
+            entity.Property(x => x.Note).HasMaxLength(1000);
+            entity.Property(x => x.MovementType).HasConversion<string>().HasMaxLength(32);
+            entity.HasIndex(x => x.ClientId);
+            entity.HasIndex(x => new { x.EntityId, x.ProductId });
             entity.HasIndex(x => x.SyncVersion);
         });
 

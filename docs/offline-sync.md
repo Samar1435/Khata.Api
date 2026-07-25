@@ -1,25 +1,29 @@
-# Offline sync contract
+# Offline sync
 
-## Push `POST /api/v1/sync/push`
+## Contract
+
+- `POST /api/v1/sync/push` with `{ entityId, changes[] }`
+- `GET /api/v1/sync/pull?entityId=&since=`
+
+Each change:
 
 ```json
 {
-  "entityId": "...",
-  "changes": [
-    {
-      "tableName": "parties",
-      "clientId": "...",
-      "serverId": null,
-      "payloadJson": "{}",
-      "updatedAtUtc": "2026-07-25T00:00:00Z",
-      "isDeleted": false
-    }
-  ]
+  "tableName": "parties|ledger_entries|products|sellers|stock_movements",
+  "clientId": "uuid",
+  "serverId": "uuid|null",
+  "payloadJson": "{}",
+  "updatedAtUtc": "2026-07-25T00:00:00Z",
+  "isDeleted": false
 }
 ```
 
-## Pull `GET /api/v1/sync/pull?entityId=&since=`
+## Conflict policy
 
-Returns changes with `sync_version > since`.
+Last-write-wins by `updatedAtUtc`. Server assigns a new `syncVersion` on accept.
 
-Conflict policy (MVP): last-write-wins by `updatedAtUtc`.
+## Mobile flow
+
+1. Write locally (SQLite)
+2. Enqueue into `pending_sync`
+3. On connectivity: push batch → clear accepted pending → pull delta → apply
