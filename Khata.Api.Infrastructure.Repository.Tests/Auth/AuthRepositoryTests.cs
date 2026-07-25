@@ -38,7 +38,7 @@ public class AuthRepositoryTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         var dbContext = new KhataDbContext(options);
-        dbContext.SyncCounters.Add(new Domain.Entities.SyncCounter { Id = 1, Value = 0 });
+        dbContext.SyncCounters.Add(new Khata.Api.Domain.Entities.SyncCounter { Id = 1, Value = 0 });
         dbContext.SaveChanges();
         return dbContext;
     }
