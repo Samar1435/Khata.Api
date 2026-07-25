@@ -61,10 +61,32 @@ public class AuthRepository : IAuthRepository
         return ok;
     }
 
+    public async Task ConsumeOtpAsync(string phoneNumber, CancellationToken cancellationToken)
+    {
+        var existing = await _dbContext.OtpChallenges
+            .Where(x => x.PhoneNumber == phoneNumber)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (existing.Count == 0)
+        {
+            return;
+        }
+
+        _dbContext.OtpChallenges.RemoveRange(existing);
+        await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<User?> GetUserByPhoneAsync(string phoneNumber, CancellationToken cancellationToken)
     {
         return await _dbContext.Users
             .FirstOrDefaultAsync(x => x.PhoneNumber == phoneNumber && !x.IsDeleted, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<User?> GetUserByIdAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.Users
+            .FirstOrDefaultAsync(x => x.Id == userId && !x.IsDeleted, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -129,5 +151,19 @@ public class AuthRepository : IAuthRepository
         }
 
         return token.UserId;
+    }
+
+    public async Task RevokeRefreshTokenAsync(string refreshTokenHash, CancellationToken cancellationToken)
+    {
+        var token = await _dbContext.RefreshTokens
+            .FirstOrDefaultAsync(x => x.TokenHash == refreshTokenHash, cancellationToken)
+            .ConfigureAwait(false);
+        if (token == null)
+        {
+            return;
+        }
+
+        token.IsRevoked = true;
+        await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

@@ -54,6 +54,8 @@ public static class InfrastructureExtensions
         services.AddScoped<IPartyRepository, PartyRepository>();
         services.AddScoped<ILedgerEntryRepository, LedgerEntryRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<ISellerRepository, SellerRepository>();
+        services.AddScoped<IStockMovementRepository, StockMovementRepository>();
         services.AddScoped<ISyncRepository, SyncRepository>();
         services.AddScoped<IPdfService, PartyStatementPdfService>();
 

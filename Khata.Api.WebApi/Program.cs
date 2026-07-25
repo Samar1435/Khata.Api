@@ -1,6 +1,7 @@
 using Khata.Api.Application;
 using Khata.Api.Infrastructure;
 using Khata.Api.Infrastructure.PersistentAdapters.PostgreSQL;
+using Khata.Api.WebApi.Middlewares;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
@@ -30,7 +31,14 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<KhataDbContext>();
-    dbContext.Database.Migrate();
+    if (dbContext.Database.IsRelational())
+    {
+        dbContext.Database.Migrate();
+    }
+    else
+    {
+        dbContext.Database.EnsureCreated();
+    }
 }
 
 if (app.Environment.IsDevelopment())
@@ -38,6 +46,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSerilogRequestLogging();
 app.UseCors("Mobile");
 app.UseAuthentication();

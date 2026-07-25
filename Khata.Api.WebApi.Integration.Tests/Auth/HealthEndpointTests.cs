@@ -1,14 +1,14 @@
 using System.Net;
 using FluentAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Khata.Api.WebApi.Integration.Tests.Fixtures;
 
 namespace Khata.Api.WebApi.Integration.Tests.Auth;
 
-public class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public class HealthEndpointTests : IClassFixture<KhataWebApplicationFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly KhataWebApplicationFactory _factory;
 
-    public HealthEndpointTests(WebApplicationFactory<Program> factory)
+    public HealthEndpointTests(KhataWebApplicationFactory factory)
     {
         _factory = factory;
     }

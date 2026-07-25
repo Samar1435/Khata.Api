@@ -162,6 +162,25 @@ public class SyncRepository : ISyncRepository
             });
         }
 
+        var stockMovements = await _dbContext.StockMovements
+            .AsNoTracking()
+            .Where(m => m.EntityId == entityId && m.SyncVersion > sinceCursor)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var movement in stockMovements)
+        {
+            changes.Add(new SyncChangeItem
+            {
+                TableName = "stock_movements",
+                ClientId = movement.ClientId,
+                ServerId = movement.Id,
+                PayloadJson = JsonSerializer.Serialize(movement),
+                UpdatedAtUtc = movement.UpdatedAtUtc,
+                IsDeleted = movement.IsDeleted
+            });
+        }
+
         var counter = await _dbContext.SyncCounters
             .AsNoTracking()
             .SingleAsync(x => x.Id == 1, cancellationToken)
@@ -191,6 +210,8 @@ public class SyncRepository : ISyncRepository
                 return await UpsertProductAsync(entityId, change, version, cancellationToken).ConfigureAwait(false);
             case "sellers":
                 return await UpsertSellerAsync(entityId, change, version, cancellationToken).ConfigureAwait(false);
+            case "stock_movements":
+                return await UpsertStockMovementAsync(entityId, change, version, cancellationToken).ConfigureAwait(false);
             default:
                 return null;
         }
@@ -396,6 +417,59 @@ public class SyncRepository : ISyncRepository
         existing.PhoneNumber = payload.PhoneNumber;
         existing.Role = string.IsNullOrWhiteSpace(payload.Role) ? existing.Role : payload.Role;
         existing.IsActive = payload.IsActive;
+        existing.UpdatedAtUtc = change.UpdatedAtUtc;
+        existing.SyncVersion = version;
+        existing.IsDeleted = change.IsDeleted;
+        if (existing.CreatedAtUtc == default)
+        {
+            existing.CreatedAtUtc = change.UpdatedAtUtc;
+        }
+
+        return new SyncAckItem
+        {
+            ClientId = change.ClientId,
+            ServerId = existing.Id,
+            SyncVersion = version
+        };
+    }
+
+    private async Task<SyncAckItem> UpsertStockMovementAsync(
+        Guid entityId,
+        SyncChangeItem change,
+        long version,
+        CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Deserialize<StockMovement>(change.PayloadJson) ?? new StockMovement();
+        var existing = await _dbContext.StockMovements
+            .FirstOrDefaultAsync(m => m.ClientId == change.ClientId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (existing != null && existing.UpdatedAtUtc > change.UpdatedAtUtc)
+        {
+            return new SyncAckItem
+            {
+                ClientId = change.ClientId,
+                ServerId = existing.Id,
+                SyncVersion = existing.SyncVersion
+            };
+        }
+
+        if (existing == null)
+        {
+            existing = new StockMovement
+            {
+                Id = change.ServerId ?? Guid.NewGuid(),
+                ClientId = change.ClientId,
+                EntityId = entityId
+            };
+            _dbContext.StockMovements.Add(existing);
+        }
+
+        existing.ProductId = payload.ProductId;
+        existing.MovementType = payload.MovementType;
+        existing.Quantity = payload.Quantity;
+        existing.Note = payload.Note;
+        existing.MovementDateUtc = payload.MovementDateUtc == default ? change.UpdatedAtUtc : payload.MovementDateUtc;
         existing.UpdatedAtUtc = change.UpdatedAtUtc;
         existing.SyncVersion = version;
         existing.IsDeleted = change.IsDeleted;

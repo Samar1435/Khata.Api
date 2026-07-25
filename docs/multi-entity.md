@@ -1,6 +1,10 @@
-# Multi-entity accounts
+# Multi-entity model
 
-- One **User** (phone OTP login)
-- Many **Entities**: `Personal` (auto-created) and `Business` (user-created)
-- Active entity is a client-side switch; all party/entry/product APIs are scoped by `entityId`
-- Sellers belong to a business entity
+One user login owns many **entities**:
+
+- Exactly one bootstrap **Personal** entity (created on first OTP verify)
+- Zero or more **Business** entities
+
+Active entity is a client-side selection. All parties, entries, products, sellers, and stock movements are scoped by `entityId`.
+
+Sellers and inventory stock movements are intended for business entities; personal ledgers typically use parties + dues only.
