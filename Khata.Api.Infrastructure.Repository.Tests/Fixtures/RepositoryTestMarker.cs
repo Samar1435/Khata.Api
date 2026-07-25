@@ -1,18 +1,25 @@
 namespace Khata.Api.Infrastructure.Repository.Tests.Fixtures;
 
 /// <summary>
-/// Marker for repository tests. Wire Postgres connection + SP scripts from
-/// PersistentAdapters/PostgreSQL/Scripts before enabling live DB tests.
+/// Ensures EF Core migrations are present for code-first PostgreSQL.
 /// </summary>
 public class RepositoryTestMarker
 {
     [Fact]
-    public void ScriptsFolder_Exists()
+    public void MigrationsFolder_Exists()
     {
         var root = FindRepoRoot();
-        var scripts = Path.Combine(root, "src", "api", "Khata.Api.Infrastructure", "PersistentAdapters", "PostgreSQL", "Scripts");
-        Assert.True(Directory.Exists(scripts));
-        Assert.Contains(Directory.GetFiles(scripts, "*.sql"), f => f.EndsWith("001_schema.sql"));
+        var migrations = Path.Combine(
+            root,
+            "Khata.Api.Infrastructure",
+            "PersistentAdapters",
+            "PostgreSQL",
+            "Migrations");
+
+        Assert.True(Directory.Exists(migrations), $"Migrations folder missing at {migrations}");
+        Assert.Contains(
+            Directory.GetFiles(migrations, "*.cs"),
+            f => Path.GetFileName(f).Contains("InitialCreate", StringComparison.Ordinal));
     }
 
     private static string FindRepoRoot()
@@ -20,10 +27,11 @@ public class RepositoryTestMarker
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "README.md")) && Directory.Exists(Path.Combine(dir.FullName, "src")))
+            if (File.Exists(Path.Combine(dir.FullName, "Khata.Api.sln")))
             {
                 return dir.FullName;
             }
+
             dir = dir.Parent;
         }
 
